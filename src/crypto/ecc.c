@@ -296,7 +296,7 @@ jacobian_point_t jacobian_point_add(jacobian_point_t *point1, jacobian_point_t *
     U2 = uint256_mod_pow(&H, &UINT256_THREE, prime);  // H^3
 
     uint256_t X3 = uint256_mod_sub(&U1, &U2, prime);  // R^2 - H^3
-    U1 = uint256_mod_multiply(&V, &UINT256_TWO, prime);  // 2V
+    U1 = uint256_mod_add(&V, &V, prime);  // 2V
     X3 = uint256_mod_sub(&X3, &U1, prime);
 
     // Y3 = R(V - X3) - S1 * H^3
@@ -338,6 +338,14 @@ ecc_point_t point_multiply(const ecc_point_t *point, const uint256_t *scalar, co
 
 }
 
+
+uint256_t generate_priv_key(){
+    /*
+        Linux (3.17+)	getrandom(buf, len, 0)	<sys/random.h>
+        BSD / macOS	arc4random_buf(buf, len)	<stdlib.h>
+        Windows	BCryptGenRandom(NULL, buf, len, BCRYPT_USE_SYSTEM_PREFERRED_RNG)
+    */
+}
 
 
 

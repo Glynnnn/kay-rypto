@@ -106,9 +106,7 @@ uint256_t uint256_mod_pow(const uint256_t *a, const uint256_t *b, const uint256_
             }
 
         }
-
     }
-
     return result;
 }
 
@@ -117,7 +115,7 @@ uint256_t uint256_mod_fermat_inverse(const uint256_t *a, const uint256_t *p){
 
     // inverse of a (a^-1) = a^p-2
 
-    if (uint256_compare(a, &UINT256_ZERO) == 0){
+    if (uint256_compare(a, &UINT256_ZERO) == 0 || uint256_compare(p, &UINT256_ZERO) == 0){
         return UINT256_ZERO;
     }
     else{
