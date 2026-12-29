@@ -11,6 +11,7 @@ const uint256_t UINT256_ZERO = {{0, 0, 0, 0}};
 const uint256_t UINT256_ONE = {{1, 0, 0, 0}};
 const uint256_t UINT256_TWO = {{2, 0, 0, 0}};
 const uint256_t UINT256_THREE = {{3, 0, 0, 0}};
+const uint256_t UINT256_FOUR = {{4, 0, 0, 0}};
 
 const uint256_t UINT256_MAX = {{
     UINT64_MAX,
@@ -81,7 +82,7 @@ uint256_t uint256_sub(const uint256_t *a, const uint256_t *b){
 
 }
 
-uint256_t uint256_t_multiply(const uint256_t *a, const uint256_t *b){
+uint256_t uint256_multiply(const uint256_t *a, const uint256_t *b){
 
     uint256_t result = {{0, 0, 0, 0}};
 
@@ -102,7 +103,7 @@ uint256_t uint256_t_multiply(const uint256_t *a, const uint256_t *b){
 
 }
 
-uint256_t uint256_t_pow(const uint256_t *a, const uint256_t *b){
+uint256_t uint256_pow(const uint256_t *a, const uint256_t *b){
 
     uint256_t result = {{0, 0, 0, 0}};
 
@@ -114,7 +115,7 @@ uint256_t uint256_t_pow(const uint256_t *a, const uint256_t *b){
 
         for (int j = 63; j >= 0; j--){
             //sqaure
-            result = uint256_t_multiply(&result, &result);
+            result = uint256_multiply(&result, &result);
 
             
             if (b->limbs[i] & (1ULL << j)){
@@ -125,7 +126,7 @@ uint256_t uint256_t_pow(const uint256_t *a, const uint256_t *b){
                     memcpy(result.limbs, a->limbs, sizeof(result.limbs));
                 }   
                 else{
-                    result = uint256_t_multiply(&result, a);
+                    result = uint256_multiply(&result, a);
                 }
                 
             }

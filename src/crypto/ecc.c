@@ -6,6 +6,7 @@
 #include "ecc.h"
 
 const ecc_point_t INFINITY = {.x={0, 0, 0, 0}, .y={0, 0, 0, 0}, .infinity=true};
+const jacobian_point_t JACOBIAN_INFINITY = {.X={0, 0, 0, 0}, .Y={0, 0, 0, 0}, .Z={0, 0, 0, 0}};
 
 ecc_point_t point_double(const ecc_point_t *point, const uint256_t *prime, const uint256_t *a){
 
@@ -110,26 +111,233 @@ ecc_point_t point_add(const ecc_point_t *point1, const ecc_point_t *point2, cons
 }
 
 
-ecc_point_t point_multiply(const ecc_point_t *point, const uint256_t *scalar, const uint256_t *prime, const uint256_t *curve_a){
+// ecc_point_t point_multiply(const ecc_point_t *point, const uint256_t *scalar, const uint256_t *prime, const uint256_t *curve_a){
 
-    // uses the double and add technique where each bit of scalar determines double or double + add
+//     // uses the double and add technique where each bit of scalar determines double or double + add
 
-    ecc_point_t result = INFINITY;
+//     ecc_point_t result = INFINITY;
 
-    for (int i = 255; i >= 0; i--){
+//     for (int i = 255; i >= 0; i--){
 
-        result = point_double(&result, prime, curve_a);
+//         result = point_double(&result, prime, curve_a);
 
         
-        if (uint256_get_bit(scalar, i) == 1){
-            result = point_add(&result, point, prime, curve_a);
+//         if (uint256_get_bit(scalar, i) == 1){
+//             result = point_add(&result, point, prime, curve_a);
 
-        }
+//         }
 
-    }
+//     }
+//     return result;
+
+// }
+
+
+jacobian_point_t affine_to_jacobian( const ecc_point_t *point){
+
+    // init jacobian point as x=point.x, y=point.y, z=1 (or 0 if infinity)
+    jacobian_point_t jacobian = {.X=point->x, .Y=point->y, .Z=point->infinity ? UINT256_ZERO : UINT256_ONE};
+
+    return jacobian;
+
+}
+
+
+ecc_point_t jacobian_to_affine(jacobian_point_t *jacobian, const uint256_t *prime){
+
+    /*
+         X
+    x = ---
+        Z^2
+    
+         Y
+    y = ---
+        Z^3
+    */
+
+    ecc_point_t result;
+
+    // Z^2
+    uint256_t tmp = uint256_mod_multiply(&jacobian->Z, &jacobian->Z, prime);
+    
+    tmp = uint256_mod_fermat_inverse(&tmp, prime);
+
+    // X / Z^2 or X * (Z^2)^-1
+    result.x = uint256_mod_multiply(&jacobian->X, &tmp, prime);
+
+    // Z^3
+    tmp = uint256_mod_pow(&jacobian->Z, &UINT256_THREE, prime);
+    
+    tmp = uint256_mod_fermat_inverse(&tmp, prime);
+    // Y / Z^3 or Y * (Z^3)^-1
+    result.y = uint256_mod_multiply(&jacobian->Y, &tmp, prime);
+
     return result;
 
 }
+
+
+jacobian_point_t jacobian_point_double(jacobian_point_t *point, const uint256_t *prime, const uint256_t *curve_a){
+
+    if (uint256_compare(&point->Y, &UINT256_ZERO) == 0 || uint256_compare(&point->Z, &UINT256_ZERO) == 0){
+        // point is at infinity
+        // doubling at infinity equals infinity
+        return JACOBIAN_INFINITY;
+
+    }
+
+    // M = 3X^2 + aZ^4
+
+    uint256_t tmp = uint256_mod_multiply(&point->X, &point->X, prime);  // x^2
+    uint256_t M = uint256_mod_multiply(&tmp, &UINT256_THREE, prime);
+    tmp = uint256_mod_pow(&point->Z, &UINT256_FOUR, prime);
+    tmp = uint256_mod_multiply(&tmp, curve_a, prime);
+    M = uint256_mod_add(&M, &tmp, prime);
+
+    // S = 4XY^2
+
+    uint256_t y_val = uint256_mod_multiply(&point->Y, &point->Y, prime); // Y^2
+    uint256_t S = uint256_mod_multiply(&point->X, &UINT256_FOUR, prime);
+    S = uint256_mod_multiply(&S, &y_val, prime);
+
+    // new_X = M^2 - 2S
+
+    tmp = uint256_mod_add(&S, &S, prime);  // 2S
+    uint256_t new_X = uint256_mod_multiply(&M, &M, prime);  // M^2
+    new_X = uint256_mod_sub(&new_X, &tmp, prime);
+
+    // new_Y = M(S - new_X) - 8Y^4
+
+    tmp = uint256_mod_sub(&S, &new_X, prime);  // (S - new_X) 
+    uint256_t new_Y = uint256_mod_multiply(&M, &tmp, prime);  // M(S - new_X) 
+    y_val = uint256_mod_multiply(&y_val, &point->Y, prime);  // Y^4
+    y_val = uint256_mod_multiply(&y_val, &point->Y, prime);  // Y^4
+    const uint256_t EIGHT = {{8, 0, 0, 0}};
+    tmp = uint256_mod_multiply(&y_val, &EIGHT, prime);  // 8Y^4
+    new_Y = uint256_mod_sub(&new_Y, &tmp, prime);
+
+
+    // new_Z = 2XY
+
+    tmp = uint256_mod_add(&point->Y, &point->Y, prime);
+    tmp = uint256_mod_multiply(&tmp, &point->Z, prime);
+
+
+    // result->X = new_X;
+    // result->Y = new_Y;
+    // result->Z= tmp;
+
+    jacobian_point_t result = {.X = new_X, .Y = new_Y, .Z = tmp};
+
+    return result;
+
+}
+
+
+jacobian_point_t jacobian_point_add(jacobian_point_t *point1, jacobian_point_t *point2, const uint256_t *prime, const uint256_t *curve_a){
+
+
+    if (uint256_compare(&point1->Z, &UINT256_ZERO) == 0){
+        
+        // result->X = point2->X;
+        // result->Y = point2->Y;
+        // result->Z = point2->Z;
+        return *point2;
+    }
+    if (uint256_compare(&point2->Z, &UINT256_ZERO) == 0){
+        
+        // result->X = point1->X;
+        // result->Y = point1->Y;
+        // result->Z = point1->Z;
+        return *point1;
+    }
+
+    // U1 = X1 * Z2^2
+    uint256_t U1 = uint256_mod_multiply(&point2->Z, &point2->Z, prime);  // Z2^2
+    U1 = uint256_mod_multiply(&point1->X, &U1, prime);
+
+    // U2 = X2 * Z1^2
+    uint256_t U2 = uint256_mod_multiply(&point1->Z, &point1->Z, prime);  // Z1^2
+    U2 = uint256_mod_multiply(&point2->X, &U2, prime);
+
+    // S1 = Y1 * Z2^3
+    uint256_t S1 = uint256_mod_pow(&point2->Z, &UINT256_THREE, prime);  // Z2^3
+    S1 = uint256_mod_multiply(&S1, &point1->Y, prime);
+
+    // S2 = Y2 * Z1^3
+    uint256_t S2 = uint256_mod_pow(&point1->Z, &UINT256_THREE, prime);  // Z1^3
+    S2 = uint256_mod_multiply(&S2, &point2->Y, prime);
+
+    // H = U2 - U1
+    uint256_t H = uint256_mod_sub(&U2, &U1, prime);
+
+    // R = S2 - S1
+    uint256_t R = uint256_mod_sub(&S2, &S1, prime);
+
+    if (uint256_compare(&H, &UINT256_ZERO) == 0){
+        
+        if (uint256_compare(&R, &UINT256_ZERO) == 0){
+            return jacobian_point_double(point1, prime, curve_a);
+        }
+
+        if(uint256_compare(&R, &UINT256_ZERO) != 0){
+            return JACOBIAN_INFINITY;
+        }
+        
+    }
+
+    // V = U1 * H^2
+    uint256_t V = uint256_mod_multiply(&H, &H, prime);
+    V = uint256_mod_multiply(&V, &U1, prime);
+
+    // X3 = R^2 - H^3 - 2V
+    // reusue U vals 
+    U1 = uint256_mod_multiply(&R, &R, prime);  // R^2
+    U2 = uint256_mod_pow(&H, &UINT256_THREE, prime);  // H^3
+
+    uint256_t X3 = uint256_mod_sub(&U1, &U2, prime);  // R^2 - H^3
+    U1 = uint256_mod_multiply(&V, &UINT256_TWO, prime);  // 2V
+    X3 = uint256_mod_sub(&X3, &U1, prime);
+
+    // Y3 = R(V - X3) - S1 * H^3
+    U2 = uint256_mod_multiply(&S1, &U2, prime);  // S1 * H^3
+    U1 = uint256_mod_sub(&V, &X3, prime);  // (V - X3)
+    U1 = uint256_mod_multiply(&R, &U1, prime);  // R(V - X3)
+    U1 = uint256_mod_sub(&U1, &U2, prime);  // Y3
+
+    // Z3 = Z1 * Z2 * H
+    U2 = uint256_mod_multiply(&point1->Z, &point2->Z, prime);
+    U2 = uint256_mod_multiply(&U2, &H, prime);
+
+    jacobian_point_t result = {.X=X3, .Y=U1, .Z=U2};
+
+    // result->X = X3;
+    // result->Y = U1;
+    // result->Z = U2;
+    return result;
+
+}
+
+
+ecc_point_t point_multiply(const ecc_point_t *point, const uint256_t *scalar, const uint256_t *prime, const uint256_t *curve_a){
+
+    jacobian_point_t result = JACOBIAN_INFINITY;
+    jacobian_point_t original_point = affine_to_jacobian(point);
+
+    for (int i = 255; i >= 0; i--){
+
+        result = jacobian_point_double(&result, prime, curve_a);
+
+        if (uint256_get_bit(scalar, i) == 1){
+            result = jacobian_point_add(&result, &original_point, prime, curve_a);
+        }
+
+    }
+
+    return jacobian_to_affine(&result, prime);
+
+}
+
 
 
 

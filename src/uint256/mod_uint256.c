@@ -9,6 +9,16 @@
 // when a = b >= p; (a + b) % p == a - (p - b) 
 uint256_t uint256_mod_add(const uint256_t *a, const uint256_t *b, const uint256_t *p){
 
+    if (uint256_compare(a, &UINT256_ZERO) == 0){
+        return *b;
+    }
+    if (uint256_compare(b, &UINT256_ZERO) == 0){
+        return *a;
+    }
+    if (uint256_compare(p, &UINT256_ZERO) == 0){
+        return UINT256_ZERO;
+    }
+
     uint256_t difference = uint256_sub(p, b);
 
     int comparison = uint256_compare(a, &difference);
@@ -22,6 +32,14 @@ uint256_t uint256_mod_add(const uint256_t *a, const uint256_t *b, const uint256_
 }
 
 uint256_t uint256_mod_sub(const uint256_t *a, const uint256_t *b, const uint256_t *p){
+
+    if (uint256_compare(b, &UINT256_ZERO) == 0){
+        return *a;
+    }
+
+    if ( uint256_compare(p, &UINT256_ZERO) == 0){
+        return UINT256_ZERO;
+    }
 
     // if a < b then there is a wrap around
     // in this case p - (b - a)
@@ -37,11 +55,12 @@ uint256_t uint256_mod_sub(const uint256_t *a, const uint256_t *b, const uint256_
 
 uint256_t uint256_mod_multiply(const uint256_t *a, const uint256_t *b, const uint256_t *p){
 
-    uint256_t result = {{0, 0, 0, 0}};
 
-    if (uint256_compare(b, &result) == 0 || uint256_compare(p, &result) == 0){
-        return result;
+    if (uint256_compare(a, &UINT256_ZERO) == 0 || uint256_compare(b, &UINT256_ZERO) == 0 || uint256_compare(p, &UINT256_ZERO) == 0){
+        return UINT256_ZERO;
     }
+
+    uint256_t result = {{0, 0, 0, 0}};
 
     // each time b is a 1 we double and add
 
@@ -59,19 +78,20 @@ uint256_t uint256_mod_multiply(const uint256_t *a, const uint256_t *b, const uin
 
 uint256_t uint256_mod_pow(const uint256_t *a, const uint256_t *b, const uint256_t *p){
     
-    uint256_t result = {{0, 0, 0, 0}};
 
     
-    if (uint256_compare(p, &result) == 0){
-        return result;
+    if (uint256_compare(p, &UINT256_ZERO) == 0){
+        return UINT256_ZERO;
     }
 
-    if (uint256_compare(b, &result) == 0){
+    uint256_t result = {{0, 0, 0, 0}};
+
+    if (uint256_compare(b, &UINT256_ZERO) == 0){
         result.limbs[0] = 1;
         return result;
     }
 
-    
+
     for (int i = 255; i >= 0; i--){
 
         result = uint256_mod_multiply(&result, &result, p);

@@ -11,10 +11,22 @@ typedef struct
     
 } ecc_point_t;
 
+typedef struct{
+
+    uint256_t X;
+    uint256_t Y;
+    uint256_t Z;
+
+} jacobian_point_t;
+
 extern const ecc_point_t INFINITY;
+extern const jacobian_point_t JACOBIAN_INFINITY;
 
 ecc_point_t point_double(const ecc_point_t *point, const uint256_t *prime, const uint256_t *a);
 ecc_point_t point_add(const ecc_point_t *point1, const ecc_point_t *point2, const uint256_t *prime, const uint256_t *a);
 ecc_point_t point_multiply(const ecc_point_t *point, const uint256_t *scalar, const uint256_t *prime, const uint256_t *curve_a);
 
-
+jacobian_point_t affine_to_jacobian( const ecc_point_t *point);
+ecc_point_t jacobian_to_affine(jacobian_point_t *jacobian, const uint256_t *prime);
+jacobian_point_t jacobian_point_double(jacobian_point_t *point, const uint256_t *prime, const uint256_t *curve_a);
+jacobian_point_t jacobian_point_add(jacobian_point_t *point1, jacobian_point_t *point2, const uint256_t *prime, const uint256_t *curve_a);
