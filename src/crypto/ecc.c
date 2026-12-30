@@ -110,27 +110,27 @@ ecc_point_t point_add(const ecc_point_t *point1, const ecc_point_t *point2, cons
 
 }
 
+// much slower than the jacobian equivalant because it calls the mod inverse for each point double and add
+ecc_point_t affine_point_multiply(const ecc_point_t *point, const uint256_t *scalar, const uint256_t *prime, const uint256_t *curve_a){
 
-// ecc_point_t point_multiply(const ecc_point_t *point, const uint256_t *scalar, const uint256_t *prime, const uint256_t *curve_a){
+    // uses the double and add technique where each bit of scalar determines double or double + add
 
-//     // uses the double and add technique where each bit of scalar determines double or double + add
+    ecc_point_t result = INFINITY;
 
-//     ecc_point_t result = INFINITY;
+    for (int i = 255; i >= 0; i--){
 
-//     for (int i = 255; i >= 0; i--){
-
-//         result = point_double(&result, prime, curve_a);
+        result = point_double(&result, prime, curve_a);
 
         
-//         if (uint256_get_bit(scalar, i) == 1){
-//             result = point_add(&result, point, prime, curve_a);
+        if (uint256_get_bit(scalar, i) == 1){
+            result = point_add(&result, point, prime, curve_a);
 
-//         }
+        }
 
-//     }
-//     return result;
+    }
+    return result;
 
-// }
+}
 
 
 jacobian_point_t affine_to_jacobian( const ecc_point_t *point){
@@ -171,6 +171,8 @@ ecc_point_t jacobian_to_affine(jacobian_point_t *jacobian, const uint256_t *prim
     tmp = uint256_mod_fermat_inverse(&tmp, prime);
     // Y / Z^3 or Y * (Z^3)^-1
     result.y = uint256_mod_multiply(&jacobian->Y, &tmp, prime);
+
+    result.infinity = uint256_compare(&jacobian->Z, &UINT256_ZERO) == 0 ? 1 : 0;
 
     return result;
 
