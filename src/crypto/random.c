@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <stdio.h>
 
 
 
@@ -14,8 +15,14 @@ int random_fill(void *buff, size_t len){
 
     #elif defined(__linux__)
         #include <sys/random.h>
+        #include <errno.h>
         ssize_t bytes = getrandom(buff, len, 0); 
-        return (bytes >= 0 && (size_t)bytes == len) ? 0 : -1;
+
+        if (bytes >= 0 && (size_t)bytes == len){
+            return 0;
+        }
+        perror("getrandom");
+        return -1;
 
     #elif defined(__APPLE__)
         #include <stdlib.h>

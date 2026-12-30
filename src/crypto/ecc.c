@@ -1,9 +1,9 @@
 #include <stdbool.h>
 
-
 #include "uint256.h"
 #include "mod_uint256.h"
 #include "ecc.h"
+#include "random.h"
 
 const ecc_point_t INFINITY = {.x={0, 0, 0, 0}, .y={0, 0, 0, 0}, .infinity=true};
 const jacobian_point_t JACOBIAN_INFINITY = {.X={0, 0, 0, 0}, .Y={0, 0, 0, 0}, .Z={0, 0, 0, 0}};
@@ -341,12 +341,30 @@ ecc_point_t point_multiply(const ecc_point_t *point, const uint256_t *scalar, co
 }
 
 
-uint256_t generate_priv_key(){
-    /*
-        Linux (3.17+)	getrandom(buf, len, 0)	<sys/random.h>
-        BSD / macOS	arc4random_buf(buf, len)	<stdlib.h>
-        Windows	BCryptGenRandom(NULL, buf, len, BCRYPT_USE_SYSTEM_PREFERRED_RNG)
-    */
+// takes a ptr to a uint256_t priv key and generates a random value to satisfy: 1 <= priv_key < curve_n
+int generate_priv_key(uint256_t *priv_key, const uint256_t *curve_n){
+
+    // 1 <= d < n
+
+    uint256_t n = uint256_sub(curve_n, &UINT256_ONE);
+    
+    while (1)
+    {
+        if (random_fill(priv_key, sizeof(uint256_t)) != 0){
+            return -1;
+        }
+    
+        if (uint256_compare(priv_key, &UINT256_ONE) == -1){
+            continue;       
+        }
+        if (uint256_compare(priv_key, &n) == 1){
+            continue;
+        }
+        break;
+    }
+
+    return 0;
+
 }
 
 
