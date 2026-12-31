@@ -8,6 +8,80 @@
 const ecc_point_t INFINITY = {.x={0, 0, 0, 0}, .y={0, 0, 0, 0}, .infinity=true};
 const jacobian_point_t JACOBIAN_INFINITY = {.X={0, 0, 0, 0}, .Y={0, 0, 0, 0}, .Z={0, 0, 0, 0}};
 
+const curve_t SECP256K1 = {
+    .A={{0, 0, 0, 0}},
+    .B={{7, 0, 0, 0}},
+    .PRIME={{
+            0xFFFFFFFEFFFFFC2FULL,
+            UINT64_MAX,
+            UINT64_MAX,
+            UINT64_MAX
+        }},
+    .N={{
+        0xBFD25E8CD0364141ULL,
+        0xBAAEDCE6AF48A03BULL,
+        0xFFFFFFFFFFFFFFFEULL,
+        0xFFFFFFFFFFFFFFFFULL
+        }},
+    .GENERATOR={
+        .x = {{
+            0x59F2815B16F81798ULL,
+            0x029BFCDB2DCE28D9ULL,
+            0x55A06295CE870B07ULL,
+            0x79BE667EF9DCBBACULL
+        }},
+        .y = {{
+            0x9C47D08FFB10D4B8ULL,
+            0xFD17B448A6855419ULL,
+            0x5DA4FBFC0E1108A8ULL,
+            0x483ADA7726A3C465ULL
+        }},
+        .infinity = false
+        }
+};
+
+const curve_t SECP256R1 = {
+    .A={{
+        0xFFFFFFFFFFFFFFFCULL,
+        0x00000000FFFFFFFFULL,
+        0x0000000000000000ULL,
+        0xFFFFFFFF00000001ULL
+    }},
+    .B={{
+        0x3BCE3C3E27D2604BULL,
+        0x651D06B0CC53B0F6ULL,
+        0xB3EBBD55769886BCULL,
+        0x5AC635D8AA3A93E7ULL
+    }},
+    .PRIME={{
+        0xFFFFFFFFFFFFFFFFULL,
+        0x00000000FFFFFFFFULL,
+        0x0000000000000000ULL,
+        0xFFFFFFFF00000001ULL
+    }},
+    .N={{
+        0xF3B9CAC2FC632551ULL,
+        0xBCE6FAADA7179E84ULL,
+        0xFFFFFFFFFFFFFFFFULL,
+        0xFFFFFFFF00000000ULL
+    }},
+    .GENERATOR={
+        .x = {{
+            0xF4A13945D898C296ULL,
+            0x77037D812DEB33A0ULL,
+            0xF8BCE6E563A440F2ULL,
+            0x6B17D1F2E12C4247ULL
+        }},
+        .y = {{
+            0xCBB6406837BF51F5ULL,
+            0x2BCE33576B315ECEULL,
+            0x8EE7EB4A7C0F9E16ULL,
+            0x4FE342E2FE1A7F9BULL
+        }},
+        .infinity = false
+        }
+};
+
 ecc_point_t point_double(const ecc_point_t *point, const uint256_t *prime, const uint256_t *a){
 
     if ((point->infinity || uint256_compare(&point->y, &UINT256_ZERO) == 0)){

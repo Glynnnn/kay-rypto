@@ -24,5 +24,6 @@ uint256_t uint256_shift_r(const uint256_t *a, uint16_t shift_amount);
 int uint256_compare(const uint256_t *a, const uint256_t *b);
 int uint256_get_bit(const uint256_t *a, uint16_t target_bit);
 void uint256_print_hex(const uint256_t *x);
+uint256_t hex_to_uint256(char *hex);
 
 #endif

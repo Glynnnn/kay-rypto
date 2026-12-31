@@ -236,3 +236,39 @@ void uint256_print_hex(const uint256_t *x)
 }
 
 
+int hex_to_val(char c){
+
+    if (c >= '0' && c <= '9'){
+        return c - '0';
+    }
+    if (c >= 'A' && c <= 'F'){
+        return c - 'A' + 10;
+    }
+    if (c >= 'a' && c <= 'f'){
+        return c - 'a' + 10;
+    }
+    return -1;
+
+}
+
+// produces it backwards
+uint256_t hex_to_uint256(char *hex){
+
+    uint256_t result = {{0, 0, 0, 0}};
+
+    for (int i = 0; i < 64; i++){
+        int limb = i / 16;
+        int bit_offset = (i % 16) * 4;
+
+        int nibble = hex_to_val(hex[i]);
+        if (nibble == -1){
+            printf("Invalid Hex Character: %c\n", hex[i]);
+            return UINT256_ZERO;
+        }
+        result.limbs[limb] |= (uint64_t)nibble << bit_offset;
+    }
+    return result;
+
+}
+
+
