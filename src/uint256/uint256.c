@@ -251,18 +251,39 @@ int hex_to_val(char c){
 
 }
 
-// produces it backwards
+// takes in a hex value formatted as either "0xABC123" or "ABC123" and returns it in uint256 form
 uint256_t hex_to_uint256(char *hex){
 
+    const int HEX_LEN = 64;
+    const int LIMB_LEN = HEX_LEN / 4;
+
+    int offset = 0;
+    int hex_len = strnlen(hex, 256);
+
+    if (hex[1] == 'x' || hex[1] == 'X'){
+        offset = 2 * sizeof(char);
+    }
+
+    if (hex_len - offset > HEX_LEN){
+        printf("Hex Value must be 64 bytes or smaller (64 chars)\n");
+        return UINT256_ZERO; 
+    }
+
     uint256_t result = {{0, 0, 0, 0}};
+    char tmp_hex[HEX_LEN];
+    memset(tmp_hex, '0', sizeof(tmp_hex));
 
-    for (int i = 0; i < 64; i++){
-        int limb = i / 16;
-        int bit_offset = (i % 16) * 4;
+    int dest_offset = sizeof(tmp_hex) - (hex_len - offset);
 
-        int nibble = hex_to_val(hex[i]);
+    memcpy(tmp_hex + dest_offset, hex + offset, hex_len - offset);
+
+    for (int i = 0; i < HEX_LEN; i++){
+        int limb = i / LIMB_LEN;
+        int bit_offset = (i % LIMB_LEN) * 4;
+
+        int nibble = hex_to_val(tmp_hex[(HEX_LEN - 1) - i]);
         if (nibble == -1){
-            printf("Invalid Hex Character: %c\n", hex[i]);
+            printf("Invalid Hex Character: %c\n", tmp_hex[(HEX_LEN - 1) - i]);
             return UINT256_ZERO;
         }
         result.limbs[limb] |= (uint64_t)nibble << bit_offset;
